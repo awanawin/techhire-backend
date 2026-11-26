@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
+use App\Http\Controllers\Api\RecruiterVerificationController;
 
 class User extends Authenticatable implements FilamentUser, HasAvatar
 {
@@ -49,9 +50,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return 'https://www.gravatar.com/avatar/' . $hash . '?d=mp&r=g&s=250';
     }
 
+    // Hanya ADMIN dan SUPER_ADMIN yang boleh masuk Filament.
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return in_array($this->role, ['ADMIN', 'SUPER_ADMIN'], true);
     }
 
     public function applicantProfile(): HasOne

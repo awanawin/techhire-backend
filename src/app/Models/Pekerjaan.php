@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pekerjaan extends Model
 {
+    // Nama tabel karena tidak mengikuti pluralisasi Laravel.
     protected $table = 'pekerjaan';
 
     protected $fillable = [
@@ -37,16 +38,19 @@ class Pekerjaan extends Model
         ];
     }
 
+    // Relasi ke profil Recruiter pemilik lowongan.
     public function recruiter(): BelongsTo
     {
         return $this->belongsTo(RecruiterProfile::class, 'recruiter_id');
     }
 
+    // Relasi ke kategori pekerjaan.
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
+    // Relasi many-to-many ke skill yang diwajibkan.
     public function requiredSkills(): BelongsToMany
     {
         return $this->belongsToMany(
@@ -57,6 +61,7 @@ class Pekerjaan extends Model
         )->withTimestamps();
     }
 
+    // Relasi ke seluruh lamaran pada lowongan ini.
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class, 'job_id');
