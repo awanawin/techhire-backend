@@ -92,7 +92,7 @@ Project dikembangkan untuk pembelajaran dan implementasi backend recruitment sys
 
 ```bash
 git clone <repository-url>
-cd techhiree
+cd techhire
 ```
 
 ### 2. Konfigurasi environment
@@ -514,7 +514,7 @@ curl -sk https://localhost/api/jobs \
 ## 📁 Project Structure
 
 ```text
-techhiree/
+techhire/
 ├── docker-compose.yml
 └── src/
     ├── app/

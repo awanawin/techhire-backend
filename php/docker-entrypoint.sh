@@ -1,6 +1,14 @@
 #!/bin/bash
 set -e
 
+# Keep the generated APP_URL and database name valid when Compose is started
+# without a project-level .env file.
+PROJECT_NAME=${PROJECT_NAME:-techhire}
+if [[ ! "$PROJECT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+  echo "❌ PROJECT_NAME must contain only letters, numbers, underscores, or hyphens and start with a letter or number." >&2
+  exit 1
+fi
+
 echo "🚀 Starting Laravel container setup..."
 
 # Step 1: Create Laravel project if not already present
@@ -24,7 +32,7 @@ APP_KEY=base64:jU6xg8sp9ia37ypFlTVk1CAFx6MmeXRukO1W987uUzI=
 APP_DEBUG=true
 APP_TIMEZONE='Asia/Jakarta'
 APP_URL="https://${PROJECT_NAME}.test"
-ASSET_URL="https://${PROJECT_NAME}.test"
+ASSET_URL=
 DEBUGBAR_ENABLED=false
 ASSET_PREFIX=
 # ASSET_PREFIX=/dev/kit/public example in case deployed inside a folder
@@ -100,7 +108,7 @@ APP_KEY=base64:jU6xg8sp9ia37ypFlTVk1CAFx6MmeXRukO1W987uUzI=
 APP_DEBUG=true
 APP_TIMEZONE='Asia/Jakarta'
 APP_URL="https://${PROJECT_NAME}.test"
-ASSET_URL="https://${PROJECT_NAME}.test"
+ASSET_URL=
 DEBUGBAR_ENABLED=false
 ASSET_PREFIX=
 # ASSET_PREFIX=/dev/kit/public example in case deployed inside a folder

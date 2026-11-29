@@ -3,18 +3,24 @@
 namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\ApplicantSkillResource\Pages;
-use App\Filament\Admin\Resources\ApplicantSkillResource\RelationManagers;
 use App\Models\ApplicantSkill;
-use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ApplicantSkillResource extends Resource
 {
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     protected static ?string $model = ApplicantSkill::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Application extends Model
 {
+    protected $appends = ['assessment_status'];
+
+    public function getAssessmentStatusAttribute(): string
+    {
+        return empty($this->matched_skills) && empty($this->missing_skills) ? 'NOT_ASSESSED' : 'ASSESSED';
+    }
+
     protected $fillable = [
         'job_id',
         'applicant_id',

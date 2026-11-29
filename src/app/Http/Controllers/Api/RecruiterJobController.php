@@ -275,6 +275,9 @@ class RecruiterJobController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if ($request->boolean('skills_present')) {
+            $request->merge(['required_skill_ids' => $request->input('required_skill_ids', [])]);
+        }
         $recruiter = $this->getRecruiter();
 
         $job = $recruiter->pekerjaan()->findOrFail($id);
@@ -292,7 +295,7 @@ class RecruiterJobController extends Controller
 
         $this->validateSalaryRange($validated, $job);
 
-        $skillIds = $validated['required_skill_ids'] ?? null;
+        $skillIds = array_key_exists('required_skill_ids', $validated) ? ($validated['required_skill_ids'] ?? []) : null;
 
         unset($validated['required_skill_ids']);
 
@@ -301,6 +304,13 @@ class RecruiterJobController extends Controller
             $validated,
             $skillIds
         ) {
+            $job = $job->newQuery()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            if ($job->status !== 'DRAFT') {
+                throw ValidationException::withMessages(['status' => 'Hanya draft dapat diedit.']);
+            }
+            if ($skillIds !== null && $job->applications()->exists()) {
+                throw ValidationException::withMessages(['required_skill_ids' => 'Skill terkunci setelah ada lamaran.']);
+            }
             $job->update($validated);
 
             // Skill hanya diubah jika field dikirim.
@@ -339,7 +349,7 @@ class RecruiterJobController extends Controller
                 ]);
             }
 
-            if (!$recruiter->company()->exists()) {
+            if (! $recruiter->company()->exists()) {
                 throw ValidationException::withMessages([
                     'company' => [
                         'Profil perusahaan wajib dilengkapi sebelum publikasi.',
@@ -369,6 +379,8 @@ class RecruiterJobController extends Controller
                 'job_type',
                 'experience_level',
                 'deadline',
+                'salary_min',
+                'salary_max',
             ];
 
             $errors = [];
@@ -392,7 +404,7 @@ class RecruiterJobController extends Controller
                 }
             }
 
-            if (!empty($errors)) {
+            if (! empty($errors)) {
                 throw ValidationException::withMessages($errors);
             }
 
@@ -400,7 +412,7 @@ class RecruiterJobController extends Controller
                 ->where('is_active', true)
                 ->exists();
 
-            if (!$categoryExists) {
+            if (! $categoryExists) {
                 throw ValidationException::withMessages([
                     'category_id' => [
                         'Kategori pekerjaan tidak aktif atau tidak ditemukan.',
@@ -421,11 +433,14 @@ class RecruiterJobController extends Controller
 
             $this->validateSalaryRange([], $job);
 
+            if ($job->requiredSkills()->where('skills.is_active', false)->exists()) {
+                throw ValidationException::withMessages(['required_skill_ids' => 'Hapus skill nonaktif sebelum publikasi.']);
+            }
             $hasRequiredSkills = $job->requiredSkills()
                 ->where('skills.is_active', true)
                 ->exists();
 
-            if (!$hasRequiredSkills) {
+            if (! $hasRequiredSkills) {
                 throw ValidationException::withMessages([
                     'required_skill_ids' => [
                         'Tambahkan minimal satu skill yang dibutuhkan.',
@@ -478,6 +493,7 @@ class RecruiterJobController extends Controller
                 'status' => 'WITHDRAWN',
                 'withdrawn_by' => 'RECRUITER',
             ]);
+            activity()->causedBy(auth()->user())->performedOn($job)->log('JOB_WITHDRAWN');
 
             return $job;
         });
@@ -489,5 +505,19 @@ class RecruiterJobController extends Controller
             'message' => 'Lowongan berhasil ditarik.',
             'data' => $job,
         ]);
+    }
+
+    public function destroy(int $id)
+    {
+        DB::transaction(function () use ($id) {
+            $job = $this->getRecruiter()->pekerjaan()->whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($job->applications()->exists()) {
+                throw ValidationException::withMessages(['job' => 'Lowongan dengan lamaran tidak dapat dihapus.']);
+            }
+            $job->requiredSkills()->detach();
+            $job->delete();
+        });
+
+        return response()->json(['success' => true, 'message' => 'Lowongan dihapus.']);
     }
 }

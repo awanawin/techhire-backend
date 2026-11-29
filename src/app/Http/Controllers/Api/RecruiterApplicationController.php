@@ -14,9 +14,10 @@ class RecruiterApplicationController extends Controller
      */
     public function index(Request $request, int $jobId)
     {
+        $request->validate(['status' => ['nullable', 'in:PENDING,REVIEWED,SHORTLISTED,ACCEPTED,REJECTED'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
         $recruiter = $request->user()->recruiterProfile;
 
-        if (!$recruiter) {
+        if (! $recruiter) {
             return response()->json([
                 'success' => false,
                 'message' => 'Profil Recruiter belum tersedia.',
@@ -28,14 +29,14 @@ class RecruiterApplicationController extends Controller
             ->where('recruiter_id', $recruiter->id)
             ->findOrFail($jobId);
 
-        $applications = Application::query()
+        $applications = Application::query()->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
             ->where('job_id', $job->id)
             ->with([
                 'applicant.user:id,name,email',
                 'applicant.skills:id,name',
             ])
             ->orderByDesc('match_score')
-            ->orderBy('submitted_at')
+            ->orderBy('submitted_at')->orderBy('id')
             ->paginate($request->integer('per_page', 10));
 
         return response()->json([
@@ -56,7 +57,7 @@ class RecruiterApplicationController extends Controller
     {
         $recruiter = $request->user()->recruiterProfile;
 
-        if (!$recruiter) {
+        if (! $recruiter) {
             return response()->json([
                 'success' => false,
                 'message' => 'Profil Recruiter belum tersedia.',

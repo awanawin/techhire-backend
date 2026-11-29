@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApplicationFile extends Model
 {
+    protected $hidden = ['stored_path'];
+
     protected $fillable = [
         'application_id',
         'stored_path',

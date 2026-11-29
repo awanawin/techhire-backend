@@ -15,14 +15,18 @@ class CheckRole
     ): Response {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthenticated.',
             ], 401);
         }
 
-        if (!in_array($user->role, $roles, true)) {
+        if (! in_array($user->role, $roles, true)) {
+            if (! $request->expectsJson()) {
+                abort(403);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak memiliki akses.',

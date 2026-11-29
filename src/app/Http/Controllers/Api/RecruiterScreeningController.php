@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Application;
 use App\Models\ApplicantProfile;
-use App\Models\RecruiterProfile;
-use App\Models\Pekerjaan;
+use App\Models\Application;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -53,13 +52,15 @@ class RecruiterScreeningController extends Controller
 
             $allowedStatuses = $transitions[$application->status] ?? [];
 
-            if (!in_array($validated['status'], $allowedStatuses, true)) {
+            if (! in_array($validated['status'], $allowedStatuses, true)) {
                 abort(422, 'Perubahan status lamaran tidak diperbolehkan.');
             }
 
             $application->update([
                 'status' => $validated['status'],
             ]);
+
+            activity()->causedBy(auth()->user())->performedOn($application)->withProperties(['status' => $validated['status']])->log('APPLICATION_STATUS_UPDATED');
 
             // Cari user Applicant penerima notifikasi.
             $applicantUserId = ApplicantProfile::query()
@@ -90,6 +91,8 @@ class RecruiterScreeningController extends Controller
     public function inviteInterview(Request $request, int $applicationId)
     {
         $validated = $request->validate([
+            'location' => ['required_without:meeting_url', 'nullable', 'string', 'max:255'],
+            'meeting_url' => ['required_without:location', 'nullable', 'url:http,https', 'max:2048'],
             'scheduled_at' => [
                 'required',
                 'date',
@@ -131,7 +134,10 @@ class RecruiterScreeningController extends Controller
             }
 
             $invitation = $application->interviewInvitations()->create([
-                'scheduled_at' => $validated['scheduled_at'],
+                'scheduled_at' => Carbon::parse($validated['scheduled_at'], 'Asia/Jakarta')->utc()->format('Y-m-d H:i:s'),
+                'timezone' => 'UTC',
+                'location' => $validated['location'] ?? null,
+                'meeting_url' => $validated['meeting_url'] ?? null,
                 'note' => $validated['note'] ?? null,
                 'status' => 'SENT',
             ]);

@@ -2,3 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 @tailwind variants;
+
+@layer components {
+    .portal-card { @apply bg-white border border-border-subtle rounded-2xl p-5 sm:p-7 shadow-sm; }
+    .portal-button { @apply inline-flex items-center justify-center bg-primary text-white font-semibold text-sm rounded-lg px-5 py-3 transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary; }
+    .portal-secondary { @apply inline-flex items-center justify-center bg-white border border-border-subtle text-on-surface font-semibold text-sm rounded-lg px-4 py-2.5 hover:bg-surface-container-low; }
+    .portal-danger { @apply portal-secondary text-semantic-danger border-red-200 hover:bg-red-50; }
+    .portal-input { @apply block w-full rounded-lg border-border-subtle bg-white px-3 py-2.5 text-sm focus:border-primary focus:ring-primary; }
+    .portal-label { @apply block text-sm font-semibold mb-2 text-on-surface; }
+    .portal-title { @apply font-headline-page text-headline-page mb-3; }
+    .portal-muted { @apply text-sm text-text-secondary leading-relaxed; }
+    .portal-badge { @apply inline-flex rounded-full bg-primary-fixed text-on-primary-fixed-variant px-3 py-1 text-xs font-semibold; }
+    .portal-nav { @apply text-text-secondary hover:text-primary focus-visible:text-primary py-1; }
+    .portal-empty { @apply rounded-2xl border border-dashed border-outline-variant p-10 text-center text-text-secondary; }
+}

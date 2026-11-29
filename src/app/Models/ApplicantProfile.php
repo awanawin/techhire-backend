@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ApplicantProfile extends Model
 {
+    protected $hidden = ['cv_file_path'];
+
     protected $fillable = [
         'user_id',
         'full_name',

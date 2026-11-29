@@ -2,7 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Skill;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class ApplicantSkillSeeder extends Seeder
@@ -12,6 +13,22 @@ class ApplicantSkillSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        $profile = User::where('email', 'applicant@techhire.test')
+            ->first()?->applicantProfile;
+
+        if (! $profile) {
+            return;
+        }
+
+        $skillIds = Skill::whereIn('name', [
+            'PHP',
+            'Laravel',
+            'MySQL',
+            'REST API',
+            'Git',
+            'Docker',
+        ])->pluck('id')->all();
+
+        $profile->skills()->syncWithoutDetaching($skillIds);
     }
 }

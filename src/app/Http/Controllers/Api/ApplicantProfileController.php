@@ -26,6 +26,7 @@ class ApplicantProfileController extends Controller
     public function update(Request $request)
     {
         $validated = $request->validate([
+            'portfolio_url' => ['sometimes', 'nullable', 'url', 'max:255'],
             'full_name' => ['sometimes', 'required', 'string', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'bio' => ['sometimes', 'nullable', 'string', 'max:5000'],

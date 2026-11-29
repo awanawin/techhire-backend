@@ -1,30 +1,29 @@
-
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ApplicantProfileController;
-use App\Http\Controllers\Api\ApplicantCvController;
-use App\Http\Controllers\Api\ApplicantPortfolioController;
-use App\Http\Controllers\Api\ApplicantSkillController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\SkillController;
-use App\Http\Controllers\Api\RecruiterProfileController;
-use App\Http\Controllers\Api\CompanyProfileController;
-use App\Http\Controllers\Api\RecruiterVerificationController;
-use App\Http\Controllers\Api\RecruiterJobController;
-use App\Http\Controllers\Api\JobCatalogController;
 use App\Http\Controllers\Api\ApplicantApplicationController;
-use App\Http\Controllers\Api\RecruiterApplicationController;
-use App\Http\Controllers\Api\RecruiterScreeningController;
+use App\Http\Controllers\Api\ApplicantCvController;
 use App\Http\Controllers\Api\ApplicantInterviewController;
+use App\Http\Controllers\Api\ApplicantPortfolioController;
+use App\Http\Controllers\Api\ApplicantProfileController;
+use App\Http\Controllers\Api\ApplicantSkillController;
+use App\Http\Controllers\Api\ApplicationFileDownloadController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CompanyProfileController;
+use App\Http\Controllers\Api\JobCatalogController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\RecruiterApplicationController;
+use App\Http\Controllers\Api\RecruiterJobController;
+use App\Http\Controllers\Api\RecruiterProfileController;
+use App\Http\Controllers\Api\RecruiterScreeningController;
+use App\Http\Controllers\Api\RecruiterVerificationController;
+use App\Http\Controllers\Api\SkillController;
+use Illuminate\Support\Facades\Route;
 
 // Public authentication.
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:registration');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
 // All authenticated endpoints.
@@ -148,3 +147,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::patch('/recruiters/{id}/reject', [RecruiterVerificationController::class, 'reject']);
         });
 });
+
+Route::middleware(['auth:sanctum', 'role:APPLICANT,RECRUITER'])->get('/application-files/{id}/download', ApplicationFileDownloadController::class);
+Route::middleware(['auth:sanctum', 'role:RECRUITER'])->delete('/recruiter/jobs/{id}', [RecruiterJobController::class, 'destroy']);

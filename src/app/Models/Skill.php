@@ -5,9 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Skill extends Model
 {
+    protected static function booted(): void
+    {
+        static::deleting(function ($item) {
+            if ($item->pekerjaan()->exists() || $item->applicants()->exists()) {
+                throw ValidationException::withMessages(['master' => 'Data sudah digunakan. Nonaktifkan, jangan hapus.']);
+            }
+        });
+    }
+
     protected $fillable = [
         'name',
         'is_active',

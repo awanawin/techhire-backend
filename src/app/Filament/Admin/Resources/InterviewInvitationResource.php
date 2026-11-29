@@ -3,18 +3,24 @@
 namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\InterviewInvitationResource\Pages;
-use App\Filament\Admin\Resources\InterviewInvitationResource\RelationManagers;
 use App\Models\InterviewInvitation;
-use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class InterviewInvitationResource extends Resource
 {
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     protected static ?string $model = InterviewInvitation::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

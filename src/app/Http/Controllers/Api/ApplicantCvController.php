@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApplicantProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ApplicantCvController extends Controller
 {
@@ -18,7 +21,7 @@ class ApplicantCvController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'has_cv' => !empty($profile->cv_file_path),
+                'has_cv' => ! empty($profile->cv_file_path),
                 'download_url' => $profile->cv_file_path
                     ? url('/api/applicant/cv/download')
                     : null,
@@ -33,7 +36,7 @@ class ApplicantCvController extends Controller
             'cv' => [
                 'required',
                 'file',
-                'mimes:pdf,doc,docx',
+                'mimes:pdf,docx',
                 'max:5120',
             ],
         ]);
@@ -48,21 +51,28 @@ class ApplicantCvController extends Controller
             'local'
         );
 
-        if (!$newPath) {
+        if (! $newPath) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal menyimpan CV.',
             ], 500);
         }
 
-        // Hapus CV lama setelah file baru berhasil disimpan.
-        if ($profile->cv_file_path) {
-            Storage::disk('local')->delete($profile->cv_file_path);
-        }
+        try {
+            $oldPath = DB::transaction(function () use ($profile, $newPath) {
+                $locked = ApplicantProfile::whereKey($profile->id)->lockForUpdate()->firstOrFail();
+                $old = $locked->cv_file_path;
+                $locked->update(['cv_file_path' => $newPath]);
 
-        $profile->update([
-            'cv_file_path' => $newPath,
-        ]);
+                return $old;
+            });
+        } catch (Throwable $error) {
+            Storage::disk('local')->delete($newPath);
+            throw $error;
+        }
+        if ($oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
 
         return response()->json([
             'success' => true,
@@ -82,8 +92,8 @@ class ApplicantCvController extends Controller
             ->firstOrFail();
 
         if (
-            !$profile->cv_file_path ||
-            !Storage::disk('local')->exists($profile->cv_file_path)
+            ! $profile->cv_file_path ||
+            ! Storage::disk('local')->exists($profile->cv_file_path)
         ) {
             return response()->json([
                 'success' => false,
@@ -105,18 +115,23 @@ class ApplicantCvController extends Controller
             ->applicantProfile()
             ->firstOrFail();
 
-        if (!$profile->cv_file_path) {
+        if (! $profile->cv_file_path) {
             return response()->json([
                 'success' => false,
                 'message' => 'Applicant belum memiliki CV.',
             ], 404);
         }
 
-        Storage::disk('local')->delete($profile->cv_file_path);
+        $old = DB::transaction(function () use ($profile) {
+            $locked = $profile->newQuery()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
+            $old = $locked->cv_file_path;
+            $locked->update(['cv_file_path' => null]);
 
-        $profile->update([
-            'cv_file_path' => null,
-        ]);
+            return $old;
+        });
+        if ($old) {
+            Storage::disk('local')->delete($old);
+        }
 
         return response()->json([
             'success' => true,
