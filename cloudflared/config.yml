@@ -1,0 +1,7 @@
+tunnel: <YOUR_TUNNEL_UUID>
+credentials-file: /root/.cloudflared/.json
+
+ingress:
+  - hostname: techhire.example.com   # ganti dengan sub‑domain yang sudah di‑DNS Cloudflare
+    service: http://localhost:80
+  - service: http_status:404
