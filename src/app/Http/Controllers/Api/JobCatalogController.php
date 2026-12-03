@@ -40,7 +40,9 @@ class JobCatalogController extends Controller
                     ->where('is_active', true),
             ],
             'location' => ['nullable', 'string', 'max:255'],
+            'province_id' => ['nullable', 'integer', Rule::exists('provinces', 'id')->where('is_active', true)],
             'job_type' => ['nullable', 'string', 'max:50'],
+            'job_type_id' => ['nullable', 'integer', Rule::exists('job_types', 'id')->where('is_active', true)],
             'experience_level' => ['nullable', 'string', 'max:50'],
             'sort' => [
                 'nullable',
@@ -57,6 +59,8 @@ class JobCatalogController extends Controller
         $query = $this->availableJobs()
             ->with([
                 'category:id,name',
+                'province:id,name',
+                'jobType:id,name',
                 'requiredSkills:id,name',
                 'recruiter.company',
             ]);
@@ -89,12 +93,22 @@ class JobCatalogController extends Controller
             );
         }
 
+        // Filter provinsi.
+        if (!empty($validated['province_id'])) {
+            $query->where('province_id', $validated['province_id']);
+        }
+
         // Filter jenis pekerjaan.
         if (!empty($validated['job_type'])) {
             $query->where(
                 'job_type',
                 $validated['job_type']
             );
+        }
+
+        // Filter job_type_id.
+        if (!empty($validated['job_type_id'])) {
+            $query->where('job_type_id', $validated['job_type_id']);
         }
 
         // Filter tingkat pengalaman.
@@ -146,6 +160,8 @@ class JobCatalogController extends Controller
         $job = $this->availableJobs()
             ->with([
                 'category:id,name',
+                'province:id,name',
+                'jobType:id,name',
                 'requiredSkills:id,name',
                 'recruiter.company',
             ])

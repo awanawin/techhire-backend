@@ -9,6 +9,8 @@ use App\Models\Category;
 use App\Models\InterviewInvitation;
 use App\Models\Notification;
 use App\Models\Pekerjaan;
+use App\Models\Province;
+use App\Models\JobType;
 use App\Models\Skill;
 use App\Services\SkillMatchingService;
 use Illuminate\Http\Request;
@@ -19,7 +21,12 @@ class PortalController extends Controller
     {
         $result = app(JobCatalogController::class)->index($request)->getOriginalContent();
 
-        return view('pages.portal.catalog', ['jobs' => $result['data'], 'categories' => Category::where('is_active', true)->orderBy('name')->get()]);
+        return view('pages.portal.catalog', [
+            'jobs' => $result['data'],
+            'categories' => Category::where('is_active', true)->orderBy('name')->get(),
+            'provinces' => Province::where('is_active', true)->orderBy('name')->get(),
+            'jobTypes' => JobType::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function job(Request $request, int $id)
@@ -57,7 +64,13 @@ class PortalController extends Controller
         $job = $id ? $request->user()->recruiterProfile->pekerjaan()->with('requiredSkills')->findOrFail($id) : new Pekerjaan;
         abort_if($id && $job->status !== 'DRAFT', 403, 'Hanya draft dapat diedit.');
 
-        return view('pages.portal.editor', ['job' => $job, 'skills' => Skill::where('is_active', true)->orderBy('name')->get(), 'categories' => Category::where('is_active', true)->orderBy('name')->get()]);
+        return view('pages.portal.editor', [
+            'job' => $job,
+            'skills' => Skill::where('is_active', true)->orderBy('name')->get(),
+            'categories' => Category::where('is_active', true)->orderBy('name')->get(),
+            'provinces' => Province::where('is_active', true)->orderBy('name')->get(),
+            'jobTypes' => JobType::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function applications(Request $request, ?int $jobId = null)

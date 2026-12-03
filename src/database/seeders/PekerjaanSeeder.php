@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Pekerjaan;
 use App\Models\User;
+use App\Models\Province;
+use App\Models\JobType;
 use Illuminate\Database\Seeder;
 
 class PekerjaanSeeder extends Seeder
@@ -22,6 +24,8 @@ class PekerjaanSeeder extends Seeder
         }
 
         $categories = Category::pluck('id', 'name');
+        $provinceIds = Province::pluck('id', 'name');
+        $jobTypeIds = JobType::pluck('id', 'name');
         $today = now('Asia/Jakarta');
 
         $jobs = [
@@ -74,6 +78,8 @@ class PekerjaanSeeder extends Seeder
 
         foreach ($jobs as $jobData) {
             $categoryId = $categories[$jobData['category']] ?? null;
+            $provinceName = str_contains($jobData['location'] ?? '', 'Jakarta') ? 'DKI Jakarta' : null;
+            $jobTypeId = $jobTypeIds[$jobData['job_type'] ?? ''] ?? null;
             $title = $jobData['title'];
             unset($jobData['category']);
 
@@ -85,6 +91,8 @@ class PekerjaanSeeder extends Seeder
                 [
                     ...$jobData,
                     'category_id' => $categoryId,
+                    'province_id' => $provinceName ? ($provinceIds[$provinceName] ?? null) : null,
+                    'job_type_id' => $jobTypeId,
                 ]
             );
         }

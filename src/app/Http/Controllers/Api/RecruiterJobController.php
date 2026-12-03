@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\JobType;
 use App\Models\Pekerjaan;
+use App\Models\Province;
 use App\Models\RecruiterProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,8 @@ class RecruiterJobController extends Controller
     {
         return [
             'category:id,name',
+            'province:id,name',
+            'jobType:id,name',
             'requiredSkills:id,name',
         ];
     }
@@ -104,6 +108,20 @@ class RecruiterJobController extends Controller
                 'nullable',
                 'string',
                 'max:50',
+            ],
+
+            'province_id' => [
+                ...$optional,
+                'nullable',
+                'integer',
+                Rule::exists('provinces', 'id')->where('is_active', true),
+            ],
+
+            'job_type_id' => [
+                ...$optional,
+                'nullable',
+                'integer',
+                Rule::exists('job_types', 'id')->where('is_active', true),
             ],
 
             'experience_level' => [
@@ -226,6 +244,10 @@ class RecruiterJobController extends Controller
 
         unset($validated['required_skill_ids']);
 
+        if (! empty($validated['job_type_id'])) {
+            $validated['job_type'] = JobType::findOrFail($validated['job_type_id'])->name;
+        }
+
         $job = DB::transaction(function () use (
             $recruiter,
             $validated,
@@ -294,6 +316,10 @@ class RecruiterJobController extends Controller
         );
 
         $this->validateSalaryRange($validated, $job);
+
+        if (! empty($validated['job_type_id'])) {
+            $validated['job_type'] = JobType::findOrFail($validated['job_type_id'])->name;
+        }
 
         $skillIds = array_key_exists('required_skill_ids', $validated) ? ($validated['required_skill_ids'] ?? []) : null;
 
@@ -369,6 +395,41 @@ class RecruiterJobController extends Controller
                 ]);
             }
 
+            // Backward compatibility: tautkan data teks lama ke master aktif.
+            $updates = [];
+
+            if (! $job->province_id && filled($job->location)) {
+                $provinceName = str_contains(strtolower($job->location), 'jakarta')
+                    ? 'DKI Jakarta'
+                    : null;
+
+                if ($provinceName) {
+                    $province = Province::firstOrCreate(
+                        ['name' => $provinceName],
+                        ['is_active' => true]
+                    );
+
+                    if ($province->is_active) {
+                        $updates['province_id'] = $province->id;
+                    }
+                }
+            }
+
+            if (! $job->job_type_id && filled($job->job_type)) {
+                $jobType = JobType::firstOrCreate(
+                    ['name' => trim($job->job_type)],
+                    ['is_active' => true]
+                );
+
+                if ($jobType->is_active) {
+                    $updates['job_type_id'] = $jobType->id;
+                }
+            }
+
+            if ($updates) {
+                $job->update($updates);
+            }
+
             $requiredFields = [
                 'title',
                 'category_id',
@@ -381,6 +442,8 @@ class RecruiterJobController extends Controller
                 'deadline',
                 'salary_min',
                 'salary_max',
+                'province_id',
+                'job_type_id',
             ];
 
             $errors = [];
@@ -396,7 +459,8 @@ class RecruiterJobController extends Controller
                             'responsibilities' => 'Tanggung jawab pekerjaan wajib diisi.',
                             'location' => 'Lokasi pekerjaan wajib diisi.',
                             'job_type' => 'Jenis pekerjaan wajib diisi.',
-                            'experience_level' => 'Tingkat pengalaman wajib diisi.',
+                            'province_id' => 'Provinsi domisili kerja wajib dipilih.',
+                            'job_type_id' => 'Tipe pekerjaan wajib dipilih.',
                             'deadline' => 'Deadline pekerjaan wajib diisi.',
                             default => 'Field wajib diisi.',
                         },

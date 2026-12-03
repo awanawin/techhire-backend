@@ -27,6 +27,8 @@ class Pekerjaan extends Model
         'job_type',
         'experience_level',
         'deadline',
+        'province_id',
+        'job_type_id',
     ];
 
     protected function casts(): array
@@ -48,6 +50,16 @@ class Pekerjaan extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    public function province(): BelongsTo
+    {
+        return $this->belongsTo(Province::class, 'province_id');
+    }
+
+    public function jobType(): BelongsTo
+    {
+        return $this->belongsTo(JobType::class, 'job_type_id');
     }
 
     // Relasi many-to-many ke skill yang diwajibkan.
